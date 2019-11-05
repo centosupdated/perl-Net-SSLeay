@@ -1,36 +1,25 @@
+%if ! (0%{?rhel})
 %{bcond_without perl_Net_SSLeay_enables_optional_test}
+%else
+%{bcond_with perl_Net_SSLeay_enables_optional_test}
+%endif
 
 # Provides/Requires filtering is different from rpm 4.9 onwards
 %global rpm49 %(rpm --version | perl -p -e 's/^.* (\\d+)\\.(\\d+).*/sprintf("%d.%03d",$1,$2) ge 4.009 ? 1 : 0/e' 2>/dev/null || echo 0)
 
 Name:		perl-Net-SSLeay
-Version:	1.85
-Release:	6%{?dist}
+Version:	1.88
+Release:	1%{?dist}
 Summary:	Perl extension for using OpenSSL
 License:	Artistic 2.0
-URL:		http://search.cpan.org/dist/Net-SSLeay/
-Source0:	http://search.cpan.org/CPAN/authors/id/M/MI/MIKEM/Net-SSLeay-%{version}.tar.gz
-# Add missing call to va_end() in TRACE() (CPAN RT# 126028)
-Patch0:		Net-SSLeay-1.85-Add-missing-call-to-va_end-in-TRACE.patch
-# Adapt to OpenSSL 1.1.1, bug #1610376, CPAN RT#125218
-Patch1:		Net-SSLeay-1.85-Adapt-to-OpenSSL-1.1.1.patch
-# Adapt tests to system-wide crypto policy, bug #1610376
-Patch2:		Net-SSLeay-1.85-Adapt-CTX_get_min_proto_version-tests-to-system-wide.patch
-# Adapt tests to security level 2 system-wide crypt policy, bug #1610376,
-# CPAN RT#126270
-Patch3:     Net-SSLeay-1.85-Generate-2048-bit-keys-for-tests.patch
-# Avoid SIGPIPE in t/local/36_verify.t, bug #1610376, CPAN RT#125218
-Patch4:     Net-SSLeay-1.85-Avoid-SIGPIPE-in-t-local-36_verify.t.patch
-# Revert retry in Net::SSLeay::{read,write}(), bug #1610376, CPAN RT#125218
-Patch5:     Net-SSLeay-1.85-Move-SSL_ERROR_WANT_READ-SSL_ERROR_WANT_WRITE-retry-.patch
-# Revert retry in Net::SSLeay::write_partial(), bug #1610376, CPAN RT#125218
-Patch6:     Net-SSLeay-1.85-Move-SSL_ERROR_WANT_READ-SSL_ERROR_WANT_WRITE-retry-from_write_partial.patch
+URL:		https://metacpan.org/release/Net-SSLeay
+Source0:	https://cpan.metacpan.org/modules/by-module/Net/Net-SSLeay-%{version}.tar.gz
+# To prevent from linking to zlib
+Patch1:		Net-SSLeay-1.88-pkgconfig.patch
 # =========== Module Build ===========================
 BuildRequires:	coreutils
 BuildRequires:	findutils
 BuildRequires:	gcc
-# git-core for Generate-2048-bit-keys-for-tests.patch binary patch
-BuildRequires:  git-core
 BuildRequires:	make
 BuildRequires:	openssl
 BuildRequires:	openssl-devel
@@ -39,8 +28,11 @@ BuildRequires:	perl-generators
 BuildRequires:	perl-interpreter
 BuildRequires:	perl(Cwd)
 BuildRequires:	perl(ExtUtils::MakeMaker)
+BuildRequires:	perl(ExtUtils::MM)
+BuildRequires:	perl(File::Basename)
 BuildRequires:	perl(File::Path)
-BuildRequires:	perl(lib)
+BuildRequires:	perl(Symbol)
+BuildRequires:	pkgconf-pkg-config
 # =========== Module Runtime =========================
 BuildRequires:	perl(AutoLoader)
 BuildRequires:	perl(Carp)
@@ -54,6 +46,8 @@ BuildRequires:	perl(File::Spec)
 BuildRequires:	perl(HTTP::Tiny)
 BuildRequires:	perl(IO::Handle)
 BuildRequires:	perl(IO::Socket::INET)
+BuildRequires:	perl(lib)
+BuildRequires:	perl(Storable)
 BuildRequires:	perl(strict)
 BuildRequires:	perl(Test::More) >= 0.61
 BuildRequires:	perl(threads)
@@ -61,8 +55,10 @@ BuildRequires:	perl(warnings)
 # =========== Optional Test Suite ====================
 %if %{with perl_Net_SSLeay_enables_optional_test}
 BuildRequires:	perl(Test::Exception)
+# Test::Kwalitee 1.00 not used
 BuildRequires:	perl(Test::NoWarnings)
 BuildRequires:	perl(Test::Pod) >= 1.0
+# Test::Pod::Coverage 1.00 not used
 BuildRequires:	perl(Test::Warn)
 %endif
 # =========== Module Runtime =========================
@@ -81,7 +77,11 @@ clients, and finally access to the SSL API of SSLeay/OpenSSL package
 so you can write servers or clients for more complicated applications.
 
 %prep
-%autosetup -S git -n Net-SSLeay-%{version}
+%setup -q -n Net-SSLeay-%{version}
+
+# Get libraries to link against from pkg-config
+# https://github.com/radiator-software/p5-net-ssleay/pull/127
+%patch1 -p1
 
 # Fix permissions in examples to avoid bogus doc-file dependencies
 chmod -c 644 examples/*
@@ -93,9 +93,10 @@ chmod -c 644 examples/*
 %endif
 
 %build
+unset OPENSSL_PREFIX
 PERL_MM_USE_DEFAULT=1 perl Makefile.PL \
 	INSTALLDIRS=vendor \
-	OPTIMIZE="%{optflags}"
+	OPTIMIZE="%{optflags}" </dev/null
 make %{?_smp_mflags}
 
 %install
@@ -108,6 +109,7 @@ find %{buildroot} -type f -name '*.bs' -empty -delete
 rm -f %{buildroot}%{perl_vendorarch}/Net/ptrtstrun.pl
 
 %check
+unset RELEASE_TESTING
 make test
 
 %files
@@ -116,7 +118,7 @@ make test
 %else
 %doc LICENSE
 %endif
-%doc Changes Credits QuickRef README examples/
+%doc Changes CONTRIBUTING.md Credits QuickRef README examples/
 %{perl_vendorarch}/auto/Net/
 %dir %{perl_vendorarch}/Net/
 %{perl_vendorarch}/Net/SSLeay/
@@ -126,6 +128,9 @@ make test
 %{_mandir}/man3/Net::SSLeay::Handle.3*
 
 %changelog
+* Thu Jun 13 2019 Petr Pisar <ppisar@redhat.com>- 1.88-1
+- Update to 1.88 (bug #1632597, bug #1633630)
+
 * Sat Sep 29 2018 Paul Howarth <paul@city-fan.org> - 1.85-6
 - OpenSSL 1.1.1 in Fedora disables SSL3 API, so stop trying to test it
   (bug #1610376)
