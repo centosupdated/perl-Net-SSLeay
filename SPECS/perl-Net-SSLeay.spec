@@ -5,19 +5,14 @@
 %endif
 
 Name:		perl-Net-SSLeay
-Version:	1.90
-Release:	8%{?dist}
+Version:	1.92
+Release:	1%{?dist}
 Summary:	Perl extension for using OpenSSL
 License:	Artistic 2.0
 URL:		https://metacpan.org/release/Net-SSLeay
 Source0:	https://cpan.metacpan.org/modules/by-module/Net/Net-SSLeay-%{version}.tar.gz
-Patch10:	Net-SSLeay-1.90-pkgconfig.patch
-Patch11:	Net-SSLeay-1.90-openssl3.0.0-32_x509_get_cert_info.patch
-Patch12:	Net-SSLeay-1.90-openssl3.0.0-33_x509_create_cert.patch
-Patch13:	Net-SSLeay-1.90-openssl3.0.0-39_pkcs12.patch
-Patch14:	Net-SSLeay-1.90-openssl3.0.0-43_misc_functions.patch
-Patch15:	Net-SSLeay-1.90-openssl3.0.0-tests-disable_TLS1_and_TLS1_1.patch
-Patch16:	Net-SSLeay-1.90-openssl3.0.0-05_passwd_cb.patch
+Patch1:		Net-SSLeay-1.90-pkgconfig.patch
+Patch2:		Net-SSLeay-1.90-openssl3.0.0-tests-disable_TLS1_and_TLS1_1.patch
 # =========== Module Build ===========================
 BuildRequires:	coreutils
 BuildRequires:	findutils
@@ -28,13 +23,17 @@ BuildRequires:	openssl-devel
 BuildRequires:	perl-devel
 BuildRequires:	perl-generators
 BuildRequires:	perl-interpreter
+BuildRequires:	perl(constant)
 BuildRequires:	perl(Cwd)
+BuildRequires:	perl(English)
 BuildRequires:	perl(ExtUtils::MakeMaker) >= 6.76
 BuildRequires:	perl(ExtUtils::PkgConfig)
 BuildRequires:	perl(ExtUtils::MM)
 BuildRequires:	perl(File::Basename)
 BuildRequires:	perl(File::Path)
+BuildRequires:	perl(File::Spec::Functions)
 BuildRequires:	perl(Symbol)
+BuildRequires:	perl(Text::Wrap)
 BuildRequires:	perl(utf8)
 # =========== Module Runtime =========================
 BuildRequires:	perl(AutoLoader)
@@ -53,6 +52,7 @@ BuildRequires:	perl(IO::Socket::INET)
 BuildRequires:	perl(lib)
 BuildRequires:	perl(Storable)
 BuildRequires:	perl(strict)
+BuildRequires:	perl(Test::Builder)
 BuildRequires:	perl(Test::More) >= 0.61
 BuildRequires:	perl(threads)
 BuildRequires:	perl(warnings)
@@ -85,25 +85,10 @@ so you can write servers or clients for more complicated applications.
 
 # Get libraries to link against from pkg-config
 # https://github.com/radiator-software/p5-net-ssleay/pull/127
-%patch10
-
-# https://github.com/radiator-software/p5-net-ssleay/pull/271
-%patch11 -p1
-
-# https://github.com/radiator-software/p5-net-ssleay/issues/272
-%patch12 -p1
-
-# https://github.com/radiator-software/p5-net-ssleay/pull/274
-%patch13 -p1
-
-# https://github.com/radiator-software/p5-net-ssleay/pull/275
-%patch14 -p1
+%patch1
 
 # Disable TLS1 and TLS1_1 from tests
-%patch15 -p1
-
-# https://github.com/radiator-software/p5-net-ssleay/pull/282
-%patch16 -p1
+%patch2 -p1
 
 # Fix permissions in examples to avoid bogus doc-file dependencies
 chmod -c 644 examples/*
@@ -141,6 +126,9 @@ make test
 %{_mandir}/man3/Net::SSLeay::Handle.3*
 
 %changelog
+* Wed Jan 26 2022 Michal Josef Špaček <mspacek@redhat.com> - 1.92-1
+- Update to 1.92
+
 * Wed Aug 11 2021 Michal Josef Špaček <mspacek@redhat.com> - 1.90-8
 - Fix tests for openssl 3.0.0-beta2. rhbz#1992571
   - Add another fix for t/05_passwd_cb.t, because change in passphrase caching
