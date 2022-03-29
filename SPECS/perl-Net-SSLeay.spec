@@ -9,7 +9,7 @@
 
 Name:		perl-Net-SSLeay
 Version:	1.88
-Release:	1%{?dist}
+Release:	2%{?dist}
 Summary:	Perl extension for using OpenSSL
 License:	Artistic 2.0
 URL:		https://metacpan.org/release/Net-SSLeay
@@ -43,6 +43,7 @@ BuildRequires:	perl(XSLoader)
 # =========== Test Suite =============================
 BuildRequires:	perl(Config)
 BuildRequires:	perl(File::Spec)
+BuildRequires:	perl(FindBin)
 BuildRequires:	perl(HTTP::Tiny)
 BuildRequires:	perl(IO::Handle)
 BuildRequires:	perl(IO::Socket::INET)
@@ -128,6 +129,9 @@ make test
 %{_mandir}/man3/Net::SSLeay::Handle.3*
 
 %changelog
+* Mon Nov 22 2021 Jitka Plesnikova <jplesnik@redhat.com> - 1.88-2
+- BR: perl(FindBin) for test suite
+
 * Thu Jun 13 2019 Petr Pisar <ppisar@redhat.com>- 1.88-1
 - Update to 1.88 (bug #1632597, bug #1633630)
 
